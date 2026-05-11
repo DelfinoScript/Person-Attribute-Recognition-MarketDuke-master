@@ -1,0 +1,12 @@
+torch
+torchvision
+torchaudio
+scikit-learn
+scipy
+numpy
+pandas
+matplotlib
+seaborn
+requests
+h5py
+prettytable

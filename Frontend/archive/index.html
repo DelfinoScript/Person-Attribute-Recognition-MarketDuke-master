@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Model Metrics Dashboard - media input, accuracy metrics, image analysis & re-identification" />
+  <title>Model Metrics Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Model Metrics Dashboard</h1>
+      <p class="lede">Media input, metrics and image analysis / re-identification.</p>
+    </header>
+
+    <!-- our tabs -->
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button role="tab" aria-selected="true" aria-controls="panel-media" id="tab-media">Media Input</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-analysis" id="tab-analysis">Image Analysis & Re-ID</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-metrics" id="tab-metrics">Accuracy & Precision</button>
+    </nav>
+
+    <main>
+      <!-- media input section -->
+      <section id="panel-media" role="tabpanel" tabindex="0" aria-labelledby="tab-media">
+        <h2>Media Input</h2>
+
+        <div class="media-grid">
+          <div class="uploader">
+            <label class="dropzone" id="dropzone">
+              <input id="file-input" type="file" accept="image/*" multiple />
+              <div class="drop-text">Insert images here (PNG, JPG & JPEG Accepted)</div>
+            </label>
+
+            <div class="tag-input">
+              <label for="global-tags">Global tags (separate by commas)</label>
+              <input id="global-tags" type="text" placeholder="e.g. backpack, night, group, color" />
+              <button id="apply-tags">Select tags to be applied</button>
+            </div>
+
+            <div class="controls">
+              <button id="clear-all">Clear All</button>
+              <!-- backend integration point (upload images to server) -->
+              <button id="upload-btn">Upload to Server</button>
+            </div>
+          </div>
+
+          <div class="preview" aria-live="polite">
+            <h3>Uploaded Images</h3>
+            <div id="gallery" class="gallery" aria-label="Uploaded images"></div>
+          </div>
+        </div>
+
+        <!-- Placeholder for backend integration -->
+        <div id="upload-status" class="status-box">waiting for integration for upload</div>
+      </section>
+
+      <!-- Image analysis & Re-ID -->
+      <section id="panel-analysis" role="tabpanel" tabindex="0" aria-labelledby="tab-analysis" hidden>
+        <h2>Image Analysis & Re-identification</h2>
+
+        <div class="analysis-grid">
+          <div class="selector">
+            <label for="select-image">Select uploaded image</label>
+            <select id="select-image"><option value="">-- none --</option></select>
+            <!-- backend integration (run analysis) -->
+            <button id="run-analysis">Run Analysis</button>
+            <!-- attribute selection form (for analysis input) -->
+            <h3>Attribute Selection</h3>
+            <form id="attribute-form">
+
+              <!-- Age -->
+              <label><input type="checkbox" name="young"> Age: Young</label><br>
+              <label><input type="checkbox" name="teenager"> Age: Teenager</label><br>
+              <label><input type="checkbox" name="adult"> Age: Adult</label><br>
+              <label><input type="checkbox" name="old"> Age: Old</label><br><br>
+
+              <!-- Bags -->
+              <label><input type="checkbox" name="backpack"> Wearing Backpack</label><br>
+              <label><input type="checkbox" name="bag"> Carrying Bag</label><br>
+              <label><input type="checkbox" name="handbag"> Carrying Handbag</label><br><br>
+
+              <!-- Clothes Type -->
+              <p>Clothing Type</p>
+              <label><input type="radio" name="clothes" value="0" required> Dress</label><br>
+              <label><input type="radio" name="clothes" value="1"> Pants/Shorts</label><br><br>
+
+              <!-- Lower Body Length -->
+              <p>Lower Body Length</p>
+              <label><input type="radio" name="down_length" value="0" required> Long</label><br>
+              <label><input type="radio" name="down_length" value="1"> Short</label><br><br>
+
+              <!-- Upper Body Sleeves -->
+              <p>Upper Body Sleeves</p>
+              <label><input type="radio" name="up_length" value="0" required> Long Sleeves</label><br>
+              <label><input type="radio" name="up_length" value="1"> Short Sleeves</label><br><br>
+
+              <!-- Hair -->
+              <p>Hair Length</p>
+              <label><input type="radio" name="hair" value="0" required> Short Hair</label><br>
+              <label><input type="radio" name="hair" value="1"> Long Hair</label><br><br>
+
+              <!-- Hat -->
+              <label><input type="checkbox" name="hat"> Wearing Hat</label><br><br>
+
+              <!-- Gender -->
+              <p>Gender</p>
+              <label><input type="radio" name="gender" value="0" required> Male</label><br>
+              <label><input type="radio" name="gender" value="1"> Female</label><br><br>
+
+              <!-- Upper Colors -->
+              <p>Upper Clothing Color</p>
+              <label><input type="checkbox" name="up_black"> Black</label><br>
+              <label><input type="checkbox" name="up_white"> White</label><br>
+              <label><input type="checkbox" name="up_red"> Red</label><br>
+              <label><input type="checkbox" name="up_purple"> Purple</label><br>
+              <label><input type="checkbox" name="up_yellow"> Yellow</label><br>
+              <label><input type="checkbox" name="up_gray"> Gray</label><br>
+              <label><input type="checkbox" name="up_blue"> Blue</label><br>
+              <label><input type="checkbox" name="up_green"> Green</label><br><br>
+
+              <!-- Lower Colors -->
+              <p>Lower Clothing Color</p>
+              <label><input type="checkbox" name="down_black"> Black</label><br>
+              <label><input type="checkbox" name="down_white"> White</label><br>
+              <label><input type="checkbox" name="down_pink"> Pink</label><br>
+              <label><input type="checkbox" name="down_purple"> Purple</label><br>
+              <label><input type="checkbox" name="down_yellow"> Yellow</label><br>
+              <label><input type="checkbox" name="down_gray"> Gray</label><br>
+              <label><input type="checkbox" name="down_blue"> Blue</label><br>
+              <label><input type="checkbox" name="down_green"> Green</label><br>
+              <label><input type="checkbox" name="down_brown"> Brown</label><br><br>
+
+              <button type="submit">Submit</button>
+
+            </form>
+          </div>
+
+          <div class="results" id="analysis-results" aria-live="polite">
+            <h3>Results</h3>
+            <!-- backend integration point (analysis output) -->
+            <div id="analysis-output">Select an image and click "Run Analysis".</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- metrics for attribute classification -->
+      <section id="panel-metrics" role="tabpanel" tabindex="0" aria-labelledby="tab-metrics" hidden>
+        <h2>Accuracy & Precision</h2>
+        <div class="table-responsive">
+          <table>
+            <caption>attribute classification metrics</caption>
+            <thead>
+              <tr>
+                <th scope="col">Attribute(s)</th>
+                <th scope="col">Accuracy</th>
+                <th scope="col">Precision</th>
+                <th scope="col">Recall</th>
+                <th scope="col">F1 Score</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-body">
+              <!-- Placeholder for backend integration -->
+              <tr><td colspan="5" style="text-align:center;">backend</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- backend integration point (refresh metrics) -->
+      </section>
+    </main>
+
+    <footer>
+      <small>Senior Project I — Team 8</small>
+    </footer>
+  </div>
+
+  <!-- js for tabs and local uploads -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Elements
+      const tabs = document.querySelectorAll('nav[role="tablist"] button');
+      const panels = document.querySelectorAll('main section[role="tabpanel"]');
+      const fileInput = document.getElementById('file-input');
+      const dropzone = document.getElementById('dropzone');
+      const gallery = document.getElementById('gallery');
+      const selectImage = document.getElementById('select-image');
+      const uploadBtn = document.getElementById('upload-btn');
+      const clearBtn = document.getElementById('clear-all');
+      const uploadStatus = document.getElementById('upload-status');
+      const runAnalysisBtn = document.getElementById('run-analysis');
+      const analysisOutput = document.getElementById('analysis-output');
+
+      // In-memory state for uploaded images (client-side only)
+      const state = { images: [] }; // {id, file, url, name}
+
+      // --- Tabs ---
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+          panels.forEach(p => p.hidden = true);
+          tab.setAttribute('aria-selected', 'true');
+          const panel = document.getElementById(tab.getAttribute('aria-controls'));
+          panel.hidden = false;
+        });
+      });
+
+      // --- Utilities ---
+      function isImageFile(file) {
+        return file && file.type && file.type.startsWith('image/');
+      }
+
+      function makeUniqueName(name) {
+        const base = name;
+        let candidate = base;
+        let i = 1;
+        while (state.images.some(img => img.name === candidate)) {
+          const dot = base.lastIndexOf('.');
+          if (dot === -1) candidate = `${base}(${i})`;
+          else candidate = `${base.slice(0, dot)}(${i})${base.slice(dot)}`;
+          i++;
+        }
+        return candidate;
+      }
+
+      function updateGallery() {
+        gallery.innerHTML = '';
+        state.images.forEach(img => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'thumb-wrap';
+          const image = document.createElement('img');
+          image.src = img.url;
+          image.alt = img.name;
+          image.className = 'thumb';
+          wrapper.appendChild(image);
+          gallery.appendChild(wrapper);
+        });
+      }
+
+      function updateSelect() {
+        selectImage.innerHTML = '<option value="">-- none --</option>';
+        state.images.forEach(img => {
+          const opt = document.createElement('option');
+          opt.value = img.id;
+          opt.textContent = img.name;
+          selectImage.appendChild(opt);
+        });
+      }
+
+      function setStatus(text) {
+        uploadStatus.textContent = text;
+      }
+
+      // --- File handling ---
+      function handleFiles(filesList) {
+        const files = Array.from(filesList || []);
+        if (files.length === 0) return;
+
+        let added = 0;
+        files.forEach(file => {
+          if (!isImageFile(file)) return;
+          const id = cryptoRandomId();
+          const name = makeUniqueName(file.name);
+          const url = URL.createObjectURL(file);
+          state.images.push({ id, file, url, name });
+          added++;
+        });
+
+        if (added > 0) {
+          updateGallery();
+          updateSelect();
+          setStatus(`${state.images.length} image(s) staged for analysis (client-only).`);
+        } else {
+          setStatus('No valid image files were added.');
+        }
+      }
+
+      function cryptoRandomId() {
+        return Math.random().toString(36).slice(2, 10);
+      }
+
+      // --- Drag & Drop ---
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, e => e.preventDefault());
+      });
+
+      dropzone.addEventListener('drop', e => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files) handleFiles(dt.files);
+      });
+
+      dropzone.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', () => {
+        handleFiles(fileInput.files);
+        fileInput.value = '';
+      });
+
+      uploadBtn.addEventListener('click', () => {
+        if (fileInput.files && fileInput.files.length > 0) {
+          handleFiles(fileInput.files);
+          fileInput.value = '';
+          return;
+        }
+        if (state.images.length > 0) {
+          setStatus(`${state.images.length} image(s) available locally.`);
+        } else {
+          setStatus('No images selected. Drag images into the dropzone or use the file picker.');
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        state.images.forEach(img => URL.revokeObjectURL(img.url));
+        state.images.length = 0;
+        updateGallery();
+        updateSelect();
+        setStatus('Cleared all images.');
+      });
+
+      // --- Run Analysis (backend integration point) ---
+      runAnalysisBtn.addEventListener('click', async () => {
+        const selectedId = selectImage.value;
+        if (!selectedId) {
+          analysisOutput.textContent = 'Please select an image prior to analysis.';
+          return;
+        }
+        // find selected image
+        const selected = state.images.find(i => i.id === selectedId);
+        if (!selected) {
+          analysisOutput.textContent = 'Selected image not found (it may have been cleared).';
+          return;
+        }
+        
+        analysisOutput.textContent = "Uploading & running analysis...";
+
+        const formData = new FormData();
+        formData.append('image', selected.file);
+        // send to backend
+        try {
+          const response = await fetch("http://127.0.0.1:5000/similarity_ranking", {
+            method: "POST",
+            body: formData
+          });
+          // check response
+          const data = await response.json();
+          console.log(data);
+
+          if (data.error) {
+            analysisOutput.textContent = `Error: ${data.error}`;
+            return;
+          }
+
+          // Create Attribute Display Bullets
+          let attributesHTML = '<ul>';
+          for (const [attr, value] of Object.entries(data.query_image.attributes)) {
+            attributesHTML += `<li><strong>${attr}:</strong> ${value}</li>`;
+          }
+          attributesHTML += '</ul>';
+
+          // Display Query Image
+          analysisOutput.innerHTML = `<h4>Query Image</h4>
+          <div class="image-row">
+          <img src="${data.query_image.url}" alt="Query Image" width="150" height="250">
+          ${attributesHTML}
+          </div>
+          `;
+
+
+          
+          // display matching results
+            //Create a div to hold the results
+          const resultsDiv = document.createElement('div');
+          resultsDiv.className = "matches";
+
+            // Iterate over results and create elements
+          data.results.forEach(match =>{
+            const matchDiv = document.createElement('div'); // individual match container
+            matchDiv.className = "match";
+              // Match HTML content
+            matchDiv.innerHTML = `
+              <img src = "${match.url}" alt="Matched Image" width="150" height="250">
+              <p>"${match.filename}"</p>
+              <p>Similarity Score: ${(match.similarity_score * 100).toFixed(1)}%</p>
+              `;
+              // Append to results container
+            resultsDiv.appendChild(matchDiv);
+
+          });
+          // Attch the results container to the page
+          analysisOutput.appendChild(resultsDiv);
+          
+
+        } catch (err) {
+          analysisOutput.textContent = "Server error: " + err; // network or server error
+        }
+      }); // end of analysis button handler
+
+      // Start of Attribute Filter Form Handler (backend integration point)
+      const ATTRIBUTE_ORDER = [
+        "young", "teenager", "adult", "old",
+        "backpack", "bag", "handbag",
+        "clothes",
+        "down_length",
+        "up_length",
+        "hair",
+        "hat",
+        "gender",
+        "up_black", "up_white", "up_red", "up_purple", "up_yellow", "up_gray", "up_blue", "up_green",
+        "down_black", "down_white", "down_pink", "down_purple", "down_yellow", "down_gray", "down_blue", "down_green", "down_brown"
+      ];
+
+      document.getElementById("attribute-form").addEventListener("submit", function(e) { e.preventDefault();
+        
+        const vector = ATTRIBUTE_ORDER.map(attr => {
+          // Handle radio buttons
+          if (["clothes", "down_length", "up_length", "hair", "gender"].includes(attr)) {
+            const selected = document.querySelector(`input[name="${attr}"]:checked`);
+            return selected ? parseInt(selected.value) : 0;
+          } 
+          // Handle checkboxes
+          const el = document.querySelector(`input[name="${attr}"]`);
+          return el && el.checked ? 1 : 0;
+        });
+        console.log("Attribute Vector:", vector);
+
+        fetch("http://127.0.0.1:5000/user_selection", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({vector})
+        })
+        .then(response => response.json())
+        .then(data => {
+          console.log("Filtered Results:", data);
+
+          // Clear previous results
+          const analysisOutput = document.getElementById("analysis-output");
+          analysisOutput.innerHTML = "";
+
+          // Create results container
+          const resultsDiv = document.createElement('div');
+          resultsDiv.className = "matches";
+
+            // Iterate over results and create elements
+          data.results.forEach(match => {
+            const matchDiv = document.createElement('div'); // individual match container
+            matchDiv.className = "match";
+
+              matchDiv.innerHTML = `
+              <img src="${match.url}" alt="Matched Image" width="150" height="250">
+              <p>${match.filename}</p>
+              <p>Similarity Score: ${(match.similarity_score * 100).toFixed(1)}%</p>
+                `;
+
+            resultsDiv.appendChild(matchDiv);
+          });
+
+          // Attach the results container to the page
+          analysisOutput.appendChild(resultsDiv);
+        })
+        .catch(err => console.error(err));
+
+      });
+
+
+
+      // Initial status
+      setStatus('Ready — drag images here or click to choose files.');
+    });
+  </script>
+</body>
+</html>

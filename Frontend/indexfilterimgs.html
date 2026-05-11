@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Model Metrics Dashboard - media input, accuracy metrics, image analysis & re-identification" />
+  <title>Model Metrics Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Model Metrics Dashboard</h1>
+      <p class="lede">Media input, metrics and image analysis / re-identification.</p>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button role="tab" aria-selected="true" aria-controls="panel-media" id="tab-media">Media Input</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-analysis" id="tab-analysis">Image Analysis & Re-ID</button>
+      <button role="tab" aria-selected="false" aria-controls="panel-filter" id="tab-filter">Attribute Filtering</button>
+    </nav>
+
+    <main>
+
+      <!-- MEDIA INPUT SECTION -->
+      <section id="panel-media" role="tabpanel" tabindex="0" aria-labelledby="tab-media">
+        <h2>Media Input</h2>
+
+        <div class="media-grid">
+          <div class="uploader">
+            <label class="dropzone" id="dropzone">
+              <input id="file-input" type="file" accept="image/*" multiple />
+              <div class="drop-text">Insert images here (PNG, JPG & JPEG Accepted)</div>
+            </label>
+
+            <!-- CAMERA CAPTURE -->
+            <div class="camera-container">
+              <h3>Or Take a Photo</h3>
+              <video id="camera-feed" autoplay playsinline></video>
+              <canvas id="camera-canvas" style="display:none;"></canvas>
+              <div class="camera-controls">
+                <button id="start-camera" type="button">Start Camera</button>
+                <button id="capture-btn" type="button" disabled>Capture Photo</button>
+                <button id="stop-camera" type="button" disabled>Stop Camera</button>
+              </div>
+              <div class="timer-controls">
+                <label for="timer-delay">Capture delay:</label>
+                <div class="timer-options" role="group" aria-label="Capture delay options">
+                  <button type="button" class="timer-opt active" data-delay="0">None</button>
+                  <button type="button" class="timer-opt" data-delay="3">3s</button>
+                  <button type="button" class="timer-opt" data-delay="5">5s</button>
+                  <button type="button" class="timer-opt" data-delay="10">10s</button>
+                </div>
+              </div>
+              <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive"></div>
+              <div id="camera-status" class="camera-status"></div>
+            </div>
+
+            <div class="controls">
+              <button id="clear-all">Clear All</button>
+            </div>
+          </div>
+
+          <div class="preview" aria-live="polite">
+            <h3>Uploaded Images</h3>
+            <div id="gallery" class="gallery" aria-label="Uploaded images"></div>
+          </div>
+        </div>
+
+        <div id="upload-status" class="status-box">waiting for image for upload</div>
+      </section>
+
+      <!-- IMAGE ANALYSIS & FILTERING SECTION -->
+      <section id="panel-analysis" role="tabpanel" tabindex="0" aria-labelledby="tab-analysis" hidden>
+        <h2>Image Analysis & Re-identification</h2>
+
+        <div class="analysis-grid">
+
+          <!-- LEFT SIDE: original selector -->
+          <div class="selector">
+            <label for="select-image">Select uploaded image</label>
+            <select id="select-image"><option value="">-- none --</option></select>
+            <button id="run-analysis">Run Analysis</button>
+          </div>
+
+          <!-- RIGHT SIDE: filtering system + results -->
+          <div class="results" id="analysis-results" aria-live="polite">
+            <h3>Results</h3>
+
+            
+
+            <!-- Existing analysis output -->
+            <div id="analysis-output">Select an image and click "Run Analysis".</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- METRICS -->
+      <section id="panel-filter" role="tabpanel" tabindex="0" aria-labelledby="tab-filter" hidden>
+        <h2>Attribute Filtering</h2>
+        <!-- RIGHT SIDE: filtering system + results -->
+          <div class="results" id="analysis-results" aria-live="polite">
+            <h3>Results</h3>
+
+            <!-- FILTER UI -->
+            <div id="filter-container"></div>
+            <button id="filter-search">Search Dataset</button>
+            <div id="filter-results"></div>
+
+            <!-- Existing analysis output -->
+            <div id="filter-output">Select an image and click "Run Analysis".</div>
+          </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <small>Senior Project I — Team 8</small>
+    </footer>
+  </div>
+
+  <!-- JS for uploads, analysis, and filtering -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Elements
+      const tabs = document.querySelectorAll('nav[role="tablist"] button');
+      const panels = document.querySelectorAll('main section[role="tabpanel"]');
+      const fileInput = document.getElementById('file-input');
+      const dropzone = document.getElementById('dropzone');
+      const gallery = document.getElementById('gallery');
+      const selectImage = document.getElementById('select-image');
+      const clearBtn = document.getElementById('clear-all');
+      const uploadStatus = document.getElementById('upload-status');
+      const runAnalysisBtn = document.getElementById('run-analysis');
+      const analysisOutput = document.getElementById('analysis-output');
+
+      const filterContainer = document.getElementById("filter-container");
+      const filterResults = document.getElementById("filter-results");
+      const filterSearchBtn = document.getElementById("filter-search");
+
+      // In-memory state for uploaded images (client-side only)
+      const state = { images: [] };
+
+      // TABS LOGIC
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+          panels.forEach(p => p.hidden = true);
+          tab.setAttribute('aria-selected', 'true');
+          document.getElementById(tab.getAttribute('aria-controls')).hidden = false;
+        });
+      });
+
+      // IMAGE UPLOAD & GALLERY
+      function isImageFile(file) {
+        return file && file.type && file.type.startsWith('image/');
+      }
+
+      function makeUniqueName(name) {
+        let candidate = name;
+        let i = 1;
+        while (state.images.some(img => img.name === candidate)) {
+          const dot = name.lastIndexOf('.');
+          candidate = dot === -1 ? `${name}(${i})` : `${name.slice(0,dot)}(${i})${name.slice(dot)}`;
+          i++;
+        }
+        return candidate;
+      }
+
+      function updateGallery() {
+        gallery.innerHTML = '';
+        state.images.forEach(img => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'thumb-wrap';
+          const image = document.createElement('img');
+          image.src = img.url;
+          image.alt = img.name;
+          image.className = 'thumb';
+          wrapper.appendChild(image);
+          gallery.appendChild(wrapper);
+        });
+      }
+
+      function updateSelect() {
+        selectImage.innerHTML = '<option value="">-- none --</option>';
+        state.images.forEach(img => {
+          const opt = document.createElement('option');
+          opt.value = img.id;
+          opt.textContent = img.name;
+          selectImage.appendChild(opt);
+        });
+      }
+
+      function setStatus(text) {
+        uploadStatus.textContent = text;
+      }
+
+      function handleFiles(filesList) {
+        const files = Array.from(filesList || []);
+        if (files.length === 0) return;
+
+        let added = 0;
+        files.forEach(file => {
+          if (!isImageFile(file)) return;
+          const id = Math.random().toString(36).slice(2,10);
+          const name = makeUniqueName(file.name);
+          const url = URL.createObjectURL(file);
+          state.images.push({ id, file, url, name });
+          added++;
+        });
+
+        if (added > 0) {
+          updateGallery();
+          updateSelect();
+          setStatus(`${state.images.length} image(s) staged for analysis (client-only).`);
+        } else {
+          setStatus('No valid image files were added.');
+        }
+      }
+
+      ['dragenter','dragover','dragleave','drop'].forEach(evt => {
+        dropzone.addEventListener(evt, e => e.preventDefault());
+      });
+
+      dropzone.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+      // REMOVED: dropzone.addEventListener('click', () => fileInput.click());
+      // The <input> is already inside the <label>, so clicking the label natively opens the file dialog.
+      fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+
+      clearBtn.addEventListener('click', () => {
+        state.images.forEach(img => URL.revokeObjectURL(img.url));
+        state.images.length = 0;
+        updateGallery();
+        updateSelect();
+        setStatus('Cleared all images.');
+      });
+
+      ////////////////////////////////////////////////////
+      //             Camera Capture Start               //
+      ////////////////////////////////////////////////////
+      const cameraFeed       = document.getElementById('camera-feed');
+      const cameraCanvas     = document.getElementById('camera-canvas');
+      const startCameraBtn   = document.getElementById('start-camera');
+      const captureCameraBtn = document.getElementById('capture-btn');
+      const stopCameraBtn    = document.getElementById('stop-camera');
+      const cameraStatus     = document.getElementById('camera-status');
+
+      let cameraStream = null;
+      let countdownTimer = null;
+      let selectedDelay = 0;
+
+      const countdownOverlay = document.getElementById('countdown-overlay');
+      const timerOpts = document.querySelectorAll('.timer-opt');
+
+      // Timer option selection
+      timerOpts.forEach(btn => {
+        btn.addEventListener('click', () => {
+          timerOpts.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedDelay = parseInt(btn.dataset.delay, 10);
+        });
+      });
+
+      function setCameraStatus(msg) { cameraStatus.textContent = msg; }
+
+      function doCapture() {
+        cameraCanvas.width  = cameraFeed.videoWidth;
+        cameraCanvas.height = cameraFeed.videoHeight;
+        cameraCanvas.getContext('2d').drawImage(cameraFeed, 0, 0);
+        cameraCanvas.toBlob(blob => {
+          if (!blob) { setCameraStatus('Capture failed — try again.'); return; }
+          const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+          const file = new File([blob], `camera-${timestamp}.png`, { type: 'image/png' });
+          handleFiles([file]);
+          setCameraStatus('Photo captured and added to gallery.');
+        }, 'image/png');
+      }
+
+      function startCountdown(seconds, onComplete) {
+        captureCameraBtn.disabled = true;
+        let remaining = seconds;
+        countdownOverlay.textContent = remaining;
+        countdownOverlay.classList.add('active');
+        setCameraStatus(`Capturing in ${remaining}s…`);
+
+        countdownTimer = setInterval(() => {
+          remaining--;
+          if (remaining > 0) {
+            countdownOverlay.textContent = remaining;
+            setCameraStatus(`Capturing in ${remaining}s…`);
+          } else {
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+            countdownOverlay.classList.remove('active');
+            countdownOverlay.textContent = '';
+            captureCameraBtn.disabled = false;
+            onComplete();
+          }
+        }, 1000);
+      }
+
+      startCameraBtn.addEventListener('click', async () => {
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          cameraFeed.srcObject = cameraStream;
+          cameraFeed.style.display = 'block';
+          captureCameraBtn.disabled = false;
+          stopCameraBtn.disabled    = false;
+          startCameraBtn.disabled   = true;
+          setCameraStatus('Camera active — position subject and click Capture.');
+        } catch (err) {
+          setCameraStatus('Camera access denied or unavailable: ' + err.message);
+        }
+      });
+
+      captureCameraBtn.addEventListener('click', () => {
+        if (selectedDelay > 0) {
+          startCountdown(selectedDelay, doCapture);
+        } else {
+          doCapture();
+        }
+      });
+
+      stopCameraBtn.addEventListener('click', () => {
+        // Cancel any running countdown
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          countdownOverlay.classList.remove('active');
+          countdownOverlay.textContent = '';
+        }
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(track => track.stop());
+          cameraStream = null;
+        }
+        cameraFeed.srcObject = null;
+        cameraFeed.style.display = 'none';
+        captureCameraBtn.disabled = true;
+        stopCameraBtn.disabled    = true;
+        startCameraBtn.disabled   = false;
+        setCameraStatus('Camera stopped.');
+      });
+      ////////////////////////////////////////////////////
+      //             Camera Capture End                 //
+      ////////////////////////////////////////////////////
+
+      ////////////////////////////////////////////////////
+      //             Image Analysis Start               //
+      ////////////////////////////////////////////////////
+      runAnalysisBtn.addEventListener('click', async () => {
+        const selectedId = selectImage.value;
+        if (!selectedId) {
+          analysisOutput.textContent = 'Please select an image prior to analysis.';
+          return;
+        }
+        // find selected image
+        const selected = state.images.find(i => i.id === selectedId);
+        if (!selected) {
+          analysisOutput.textContent = 'Selected image not found (it may have been cleared).';
+          return;
+        }
+        
+        analysisOutput.textContent = "Uploading & running analysis...";
+
+        const formData = new FormData();
+        formData.append('image', selected.file);
+        // send to backend
+        try {
+          const response = await fetch("http://127.0.0.1:5000/similarity_ranking", {
+            method: "POST",
+            body: formData
+          });
+          // check response
+          const data = await response.json();
+          console.log(data);
+
+          if (data.error) {
+            analysisOutput.textContent = `Error: ${data.error}`;
+            return;
+          }
+
+          // Create Attribute Display Bullets
+          let attributesHTML = '<ul>';
+          for (const [attr, value] of Object.entries(data.query_image.attributes)) {
+            attributesHTML += `<li><strong>${attr}:</strong> ${value}</li>`;
+          }
+          attributesHTML += '</ul>';
+
+          // Display Query Image
+          analysisOutput.innerHTML = `<h4>Query Image</h4>
+          <div class="image-row">
+          <img src="${data.query_image.url}" alt="Query Image" width="150" height="250">
+          ${attributesHTML}
+          </div>
+          `;
+
+
+          
+          // display matching results
+            //Create a div to hold the results
+          const resultsDiv = document.createElement('div');
+          resultsDiv.className = "matches";
+
+            // Iterate over results and create elements
+          data.results.forEach(match =>{
+            const matchDiv = document.createElement('div'); // individual match container
+            matchDiv.className = "match";
+              // Match HTML content
+            matchDiv.innerHTML = `
+              <img src = "${match.url}" alt="Matched Image" width="150" height="250">
+              <p>"${match.filename}"</p>
+              <p>Similarity Score: ${(match.similarity_score * 100).toFixed(1)}%</p>
+              `;
+              // Append to results container
+            resultsDiv.appendChild(matchDiv);
+
+          });
+          // Attch the results container to the page
+          analysisOutput.appendChild(resultsDiv);
+          
+
+        } catch (err) {
+          analysisOutput.textContent = "Server error: " + err; // network or server error
+        }
+      }); // end of analysis button handler
+      ////////////////////////////////////////////////////
+      //             Image Analysis End                 //
+      ////////////////////////////////////////////////////
+
+
+
+      ////////////////////////////////////////////////////
+      //             Filtering System Start             //
+      ////////////////////////////////////////////////////
+      
+      // Define the order of attributes for vectorization
+      const ATTRIBUTE_ORDER = [
+        "Young", "Teenager", "Adult", "Old",
+        "Backpack", "Bag", "Handbag",
+        "Clothes",
+        "Down",
+        "Up",
+        "Hair",
+        "Hat",
+        "Gender",
+        "Up-black", "Up-white", "Up-red", "Up-purple", "Up-yellow", "Up-gray", "Up-blue", "Up-green",
+        "Down-black", "Down-white", "Down-pink", "Down-purple", "Down-yellow", "Down-gray", "Down-blue", "Down-green", "Down-brown"
+      ];
+
+      // filtering system
+      const ATTRIBUTE_LIST = [
+        { name: "Young", type: "toggle" }, { name: "Teenager", type: "toggle" }, { name: "Adult", type: "toggle" },
+        { name: "Old", type: "toggle" }, { name: "Backpack", type: "toggle" }, { name: "Bag", type: "toggle" },
+        { name: "Handbag", type: "toggle" }, { name: "Clothes", type: "select", options:["Dress","Pants/Shorts"] },
+        { name: "Down", type: "select", options:["Long lower body clothing","Short lower body clothing"] },
+        { name: "Up", type: "select", options:["Long Sleeves","Short Sleeves"] }, { name:"Hair", type:"select", options:["Short Hair","Long Hair"] },
+        { name:"Hat", type:"toggle" }, { name:"Gender", type:"select", options:["Male","Female"] },
+        { name:"Up-black", type:"toggle" }, { name:"Up-white", type:"toggle" }, { name:"Up-red", type:"toggle" },
+        { name:"Up-purple", type:"toggle" }, { name:"Up-yellow", type:"toggle" }, { name:"Up-gray", type:"toggle" },
+        { name:"Up-blue", type:"toggle" }, { name:"Up-green", type:"toggle" }, { name:"Down-black", type:"toggle" },
+        { name:"Down-white", type:"toggle" }, { name:"Down-pink", type:"toggle" }, { name:"Down-purple", type:"toggle" },
+        { name:"Down-yellow", type:"toggle" }, { name:"Down-gray", type:"toggle" }, { name:"Down-blue", type:"toggle" },
+        { name:"Down-green", type:"toggle" }, { name:"Down-brown", type:"toggle" }
+      ];
+
+      let filters = {};
+
+      ATTRIBUTE_LIST.forEach(attr => {
+        const wrapper = document.createElement("div");
+
+        if(attr.type==="toggle") {
+          const btn = document.createElement("button");
+          btn.textContent = attr.name;
+          btn.style.margin="2px"; btn.style.padding="4px 8px";
+
+          btn.onclick = () => {
+            if(filters[attr.name]) {
+              delete filters[attr.name];
+              btn.style.background = "";
+              btn.style.color = "";
+              btn.style.boxShadow = "";
+            } else {
+              filters[attr.name] = "Yes";
+              btn.style.background = "var(--neon)";
+              btn.style.color = "var(--bg)";
+              btn.style.boxShadow = "0 0 8px rgba(255,212,0,0.4)";
+            }
+          };
+
+          wrapper.appendChild(btn);
+
+        } else {
+          const select = document.createElement("select");
+          select.style.margin="2px"; select.style.padding="4px 8px";
+          const defaultOpt = document.createElement("option");
+          defaultOpt.value=""; defaultOpt.textContent="Any "+attr.name; select.appendChild(defaultOpt);
+          attr.options.forEach(opt=>{ const o=document.createElement("option"); o.value=opt;o.textContent=opt;select.appendChild(o); });
+          select.onchange = e => { if(e.target.value) filters[attr.name]=e.target.value; else delete filters[attr.name]; };
+          wrapper.appendChild(select);
+        }
+
+        filterContainer.appendChild(wrapper);
+      });
+
+      filterSearchBtn.onclick = async () => {
+        console.log("Final Filters Before Request:", filters);
+
+        // Convert filters to binary attribute vector
+        const vector = ATTRIBUTE_ORDER.map(attr => {
+          if (filters[attr]) {
+            const validValues = ["Yes", "Pants/Shorts", "Short lower body clothing", "Female", "Long Hair", "Short Sleeves"];
+            return validValues.includes(filters[attr]) ? 1 : 0;
+          }
+          return 0;
+        });
+
+        console.log("Attribute Vector Sent to Backend:", vector);
+
+        try {
+          const response = await fetch("http://127.0.0.1:5000/user_selection", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vector })
+          });
+          const data = await response.json();
+          console.log("Filtered Results:", data);
+
+          // Clear previous results
+          const filterOutput = document.getElementById("filter-output");
+          filterOutput.innerHTML = "";
+
+          if (data.error) {
+            filterOutput.textContent = "Error: " + data.error;
+            return;
+          }
+
+          // Create results container
+          const resultsDiv = document.createElement('div');
+          resultsDiv.className = "matches";
+
+          data.results.forEach(match => {
+            const matchDiv = document.createElement('div');
+            matchDiv.className = "match";
+            matchDiv.innerHTML = `
+              <img src="${match.url}" alt="Matched Image" width="150" height="250">
+              <p>${match.filename}</p>
+              <p>Similarity Score: ${(match.similarity_score * 100).toFixed(1)}%</p>
+            `;
+            resultsDiv.appendChild(matchDiv);
+          });
+
+          filterOutput.appendChild(resultsDiv);
+
+        } catch (err) {
+          document.getElementById("filter-output").textContent = "Error fetching results: " + err;
+        }
+      };
+      ////////////////////////////////////////////////////
+      //             Filtering System End               //
+      ////////////////////////////////////////////////////
+
+
+
+      setStatus('Ready — drag images here or click to choose files.');
+    });
+  </script>
+</body>
+</html>
