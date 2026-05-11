@@ -6,9 +6,13 @@ from image_attribute_matching import collect_attributes_image, collect_attribute
 app = Flask(__name__)
 CORS(app)
 
+
 # Dataset Folder
 IMAGE_FOLDER = "testing_images"
 #IMAGE_FOLDER = "dataset/Market-1501/bounding_box_train"
+
+# Global load (runs once)
+model_data = collect_attributes_directory(IMAGE_FOLDER) # Preload attributes for all images in the dataset folder
 
 # Number of matches to return
 TOP_K = 5
@@ -38,7 +42,8 @@ def similarity_ranking():
     # COllect attributes from the uploaded image and the directory
     test_image_results = collect_attributes_image(filepath) # Collect attributes for test image
     readable_attributes = human_readable_attributes(filepath) # Get human-readable attributes for test image
-    directory_results = collect_attributes_directory(IMAGE_FOLDER) # Collect attributes for image folder
+    #directory_results = collect_attributes_directory(IMAGE_FOLDER) # Collect attributes for image folder
+    directory_results = model_data # Use preloaded attributes for image folder
     #similarity_ranking = compute_cosine_similarity(test_image_results, directory_results, test_image_key=os.path.basename(filepath)) # Compute cosine similarity
     similarity_ranking = compute_euclidean_similarity(test_image_results, directory_results, test_image_key=os.path.basename(filepath)) # Compute cosine similarity
 
@@ -77,7 +82,8 @@ def user_selection():
     
     user_vector = data["vector"]
 
-    directory_results = collect_attributes_directory(IMAGE_FOLDER) # Collect attributes for image folder
+    #directory_results = collect_attributes_directory(IMAGE_FOLDER) # Collect attributes for image folder
+    directory_results = model_data # Use preloaded attributes for image folder
     similarity_ranking = compute_cosine_similarity_user_selection(user_vector, directory_results) # Compute cosine similarity
     # Get top K matches
     top_matches = similarity_ranking.items()
